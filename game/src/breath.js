@@ -32,7 +32,10 @@ export class BreathingCue {
   update(dt) {
     if (!this.active || this.finished) return;
     this.elapsed += dt;
-    if (this.elapsed >= this.totalSeconds) this.finished = true;
+    if (this.elapsed >= this.totalSeconds) {
+      this.elapsed = this.totalSeconds; // land exactly on the end, no overshoot
+      this.finished = true;
+    }
   }
 
   /** Which breath the player is on, 1-based. */

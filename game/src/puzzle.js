@@ -23,6 +23,8 @@ export class NightDial {
     this.onSettle = onSettle; // called with the settled count after each settle
     this.angle = 0; // the wheel's rotation
     this.velocity = 0; // leftover spin after a drag, radians per second
+    this.pendingTurn = 0; // rotation asked for but not yet applied, radians
+    this.dragging = false; // true while a pointer is holding the wheel
     this.settled = new Set(); // tile indexes that have settled into place
     this.wanted = 0; // the tile the centre is asking for
     this.dwellMs = 0; // how long the wanted tile has rested in the notch
@@ -56,10 +58,26 @@ export class NightDial {
     this.dwellMs = 0;
   }
 
-  /** Turn the wheel by `delta` radians, capped so it can never spin fast. */
+  /**
+   * Ask for a turn of `delta` radians. Nothing moves here: the request waits
+   * in a queue and the frame loop spends it a little at a time, so however
+   * many pointer events arrive in one frame, the wheel can never turn faster
+   * than maxTurnSpeed. Keyboard nudges queue through the same path.
+   */
   turn(delta) {
-    const capped = Math.max(-WHEEL.maxTurnSpeed * 0.05, Math.min(WHEEL.maxTurnSpeed * 0.05, delta));
-    this.angle += capped;
+    this.pendingTurn += delta;
+  }
+
+  /**
+   * Spend the queued rotation for this frame, at most maxTurnSpeed × dt.
+   * Returns the radians actually applied.
+   */
+  consumePending(dt) {
+    const budget = WHEEL.maxTurnSpeed * dt;
+    const spent = Math.max(-budget, Math.min(budget, this.pendingTurn));
+    this.angle += spent;
+    this.pendingTurn -= spent;
+    return spent;
   }
 
   /** True while the wanted tile sits inside the notch. */
@@ -73,8 +91,18 @@ export class NightDial {
    */
   update(dt) {
     if (this.done) return;
-    if (this.velocity !== 0) {
-      this.angle += this.velocity * dt;
+    // One shared speed budget per frame: the queued turn, the leftover coast
+    // and the magnetic pull together may move the wheel at most
+    // maxTurnSpeed × dt. Because one frame can only move the wheel a fraction
+    // of the settle window, the wanted tile cannot slip out of the notch and
+    // back between two updates — any exit is seen here and the dwell restarts.
+    const budget = WHEEL.maxTurnSpeed * dt;
+    let moved = this.consumePending(dt);
+    // Leftover spin only coasts after the pointer lets go, never while held.
+    if (!this.dragging && this.velocity !== 0) {
+      const coast = Math.max(-budget - moved, Math.min(budget - moved, this.velocity * dt));
+      this.angle += coast;
+      moved += coast;
       const decay = Math.exp(-WHEEL.dragFriction * dt);
       this.velocity *= decay;
       if (Math.abs(this.velocity) < 0.005) this.velocity = 0;
@@ -82,7 +110,8 @@ export class NightDial {
     if (this.wantedInNotch()) {
       // A soft magnetic pull eases the tile to the centre of the notch, so a
       // gentle drag ends in a quiet click instead of a near miss.
-      this.angle += angleDistance(NOTCH_ANGLE, this.tileAngle(this.wanted)) * Math.min(1, 3 * dt);
+      const pull = angleDistance(NOTCH_ANGLE, this.tileAngle(this.wanted)) * Math.min(1, 3 * dt);
+      this.angle += Math.max(-budget - moved, Math.min(budget - moved, pull));
       this.velocity *= Math.exp(-6 * dt);
       this.dwellMs += dt * 1000;
       if (this.dwellMs >= WHEEL.dwellToSettleMs) this.settleWanted();
@@ -97,6 +126,9 @@ export class NightDial {
     this.settled.add(this.wanted);
     this.dwellMs = 0;
     this.velocity = 0;
+    // The old target is gone: drop rotation queued for it, don't carry it
+    // into the hunt for the next phase.
+    this.pendingTurn = 0;
     if (this.onSettle) this.onSettle(this.settledCount);
     this.pickNextWanted();
   }
@@ -105,6 +137,8 @@ export class NightDial {
   reset() {
     this.angle = 0;
     this.velocity = 0;
+    this.pendingTurn = 0;
+    this.dragging = false;
     this.settled.clear();
     this.done = false;
     this.pickNextWanted();

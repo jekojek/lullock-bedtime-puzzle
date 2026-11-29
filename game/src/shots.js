@@ -19,6 +19,8 @@ export function applyShotState(shot, game) {
   const dial = game.dial;
   if (shot === 'start') {
     dial.angle = 0;
+    dial.wanted = 0; // the opening always asks for the new moon
+    dial.dwellMs = 0;
     game.dim = 0;
     game.phase = 'puzzle';
     return 1.2;

@@ -20,7 +20,8 @@ point is a calm wind down for an adult who plays to switch off.
 - The sound is made, not loaded: a barely-there night hum and one soft
   chime per settled tile, both fading as the room dims. `♪` in the corner
   (or `M`) mutes it.
-- `R` begins a fresh night.
+- `R` begins a fresh night, but only once the night is settled (after
+  “goodnight”); tap anywhere on that screen to begin again.
 
 ## Run it
 

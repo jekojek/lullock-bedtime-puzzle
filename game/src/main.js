@@ -52,7 +52,10 @@ export class LullockGame {
       this.lastNow = now;
       this.update(dt);
       this.renderer.resizeToDisplay();
-      this.renderer.draw(this, now / 1000);
+      // Reduced motion freezes the decorative clock — twinkle, fireflies,
+      // wheel breathing, tile pulse — at its opening pose. Input, dwell and
+      // the breathing cue's timed words keep running on real time.
+      this.renderer.draw(this, this.reducedMotion ? 0 : now / 1000);
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -80,6 +83,7 @@ export class LullockGame {
 
   /** A fresh night: every tile loose, the room bright, the hum back. */
   beginAgain() {
+    this.input.resetTransient();
     this.dial.reset();
     this.breath.reset();
     this.phase = 'puzzle';

@@ -23,7 +23,7 @@ export class SoftSound {
   /** Build the audio graph on the player's first gesture. Safe to call twice. */
   ensureStarted() {
     if (this.started) {
-      if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return;
     }
     try {

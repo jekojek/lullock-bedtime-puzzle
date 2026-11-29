@@ -55,12 +55,12 @@ export const BREATH = {
 // lunar cycle (0 = new, 0.5 = full); `name` is what the centre of the dial
 // asks the player to find.
 export const MOON_PHASES = [
-  { phase: 0.05, name: 'new moon' },
-  { phase: 0.16, name: 'waxing crescent' },
-  { phase: 0.27, name: 'first quarter' },
-  { phase: 0.38, name: 'waxing gibbous' },
+  { phase: 0, name: 'new moon' },
+  { phase: 0.125, name: 'waxing crescent' },
+  { phase: 0.25, name: 'first quarter' },
+  { phase: 0.375, name: 'waxing gibbous' },
   { phase: 0.5, name: 'full moon' },
-  { phase: 0.62, name: 'waning gibbous' },
+  { phase: 0.625, name: 'waning gibbous' },
   { phase: 0.75, name: 'last quarter' },
-  { phase: 0.88, name: 'waning crescent' },
+  { phase: 0.875, name: 'waning crescent' },
 ];

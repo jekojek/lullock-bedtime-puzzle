@@ -97,7 +97,12 @@ export class NightRenderer {
     if (state.phase === 'breath') {
       this.drawBreath(state, timeSeconds);
     } else {
-      this.drawDial(state, timeSeconds);
+      // Once the last tile settles, the wheel fades out over
+      // BREATH.fadeSeconds instead of vanishing at the breathing cue.
+      const fade = state.dial.done
+        ? Math.max(0, Math.min(1, 1 - state.fadeT / BREATH.fadeSeconds))
+        : 1;
+      this.drawDial(state, timeSeconds, fade);
       this.drawTitle(state);
     }
     this.drawVeil(state.dim);
@@ -154,12 +159,17 @@ export class NightRenderer {
 
   // ---- the dial ---------------------------------------------------------
 
-  drawDial(state, t) {
+  drawDial(state, t, fade = 1) {
     const { ctx } = this;
     const dial = state.dial;
     const cx = this.centerX;
     const cy = this.wheelY;
     const R = this.wheelRadius;
+
+    // Every alpha below is scaled by `fade` so the whole dial — ring, notch,
+    // tiles, centre moon — dissolves together instead of cutting out.
+    ctx.save();
+    ctx.globalAlpha = fade;
 
     // The wheel itself: a thin ring, breathing almost imperceptibly.
     const breathe = 1 + 0.004 * Math.sin(t * 0.5);
@@ -179,13 +189,13 @@ export class NightRenderer {
     const notchGlow = near ? 0.9 : 0.35;
     ctx.save();
     ctx.translate(cx, cy - R);
-    ctx.globalAlpha = notchGlow;
+    ctx.globalAlpha = notchGlow * fade;
     ctx.strokeStyle = PALETTE.notch;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, this.tileRadius + 12, Math.PI * 0.15, Math.PI * 0.85, false);
     ctx.stroke();
-    ctx.globalAlpha = notchGlow * 0.25;
+    ctx.globalAlpha = notchGlow * 0.25 * fade;
     ctx.fillStyle = PALETTE.notch;
     ctx.beginPath();
     ctx.arc(0, 0, this.tileRadius + 20, 0, TWO_PI);
@@ -201,45 +211,46 @@ export class NightRenderer {
       const wanted = i === dial.wanted && !dial.done;
 
       if (settled) {
-        ctx.globalAlpha = 0.22;
+        ctx.globalAlpha = 0.22 * fade;
         ctx.strokeStyle = PALETTE.tileSettledRing;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(x, y, this.tileRadius + 9, 0, TWO_PI);
         ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = fade;
       }
       if (wanted) {
         const pulse = 0.5 + 0.3 * Math.sin(t * 1.4);
-        ctx.globalAlpha = pulse * 0.35;
+        ctx.globalAlpha = pulse * 0.35 * fade;
         ctx.fillStyle = PALETTE.tileGlow;
         ctx.beginPath();
         ctx.arc(x, y, this.tileRadius + 14, 0, TWO_PI);
         ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = fade;
       }
       drawMoonPhase(ctx, x, y, this.tileRadius, MOON_PHASES[i].phase);
       if (settled) {
-        ctx.globalAlpha = 0.85;
+        ctx.globalAlpha = 0.85 * fade;
         ctx.strokeStyle = PALETTE.tileSettledRing;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(x, y, this.tileRadius + 4, 0, TWO_PI);
         ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = fade;
       }
     }
 
     // The centre: the phase the night is asking for, drawn large.
     const wantedPhase = MOON_PHASES[dial.wanted];
     const cr = this.tileRadius * 1.5;
-    ctx.globalAlpha = 0.16;
+    ctx.globalAlpha = 0.16 * fade;
     ctx.fillStyle = PALETTE.tileGlow;
     ctx.beginPath();
     ctx.arc(cx, cy, cr + 22, 0, TWO_PI);
     ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = fade;
     drawMoonPhase(ctx, cx, cy, cr, wantedPhase.phase);
+    ctx.restore();
   }
 
   drawTitle(state) {

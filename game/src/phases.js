@@ -16,34 +16,46 @@ export function illuminatedFraction(phase) {
  * the shadow never spills outside it.
  */
 export function drawMoonPhase(ctx, x, y, r, phase, lit = PALETTE.moonLit, dark = PALETTE.moonDark) {
-  const litFraction = illuminatedFraction(phase);
   const litRight = phase < 0.5; // waxing lights the right side, waning the left
+  // The terminator is an ellipse whose flat side is the phase: at a quarter
+  // it is a straight line (half lit), at new/full it hugs the limb (none/all
+  // lit). cos(2π·phase) gives its half-width, with the sign choosing whether
+  // the lit side is a crescent or a gibbous.
+  const k = Math.cos(2 * Math.PI * phase);
+  const rx = r * Math.abs(k);
 
   ctx.save();
+  ctx.translate(x, y);
+  // Mirror the drawing for waning moons so the lit side sits on the left.
+  ctx.scale(litRight ? 1 : -1, 1);
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.clip();
 
-  // The whole disc starts lit.
-  ctx.fillStyle = lit;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-
-  // The night side is a second disc of the same size sliding across: centred
-  // on the moon at new, off to the lit side at full, half across at quarter.
-  const shadowOffset = (litRight ? -1 : 1) * 2 * r * litFraction;
+  // The whole disc starts dark.
   ctx.fillStyle = dark;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+
+  // The lit region: the limb semicircle on the lit side, closed by the
+  // elliptical terminator. A crescent's terminator bows toward the lit limb,
+  // a gibbous one's bows away from it.
+  ctx.fillStyle = lit;
   ctx.beginPath();
-  ctx.arc(x + shadowOffset, y, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
+  ctx.ellipse(0, 0, rx, r, 0, Math.PI / 2, (3 * Math.PI) / 2, k >= 0);
+  ctx.closePath();
   ctx.fill();
 
   ctx.restore();
 
   // A faint rim so even a new moon stays visible against the night sky.
+  // Keep whatever alpha the caller set (the wheel fade) instead of forcing 1.
+  const baseAlpha = ctx.globalAlpha;
   ctx.strokeStyle = PALETTE.moonRim;
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = baseAlpha * 0.55;
   ctx.lineWidth = Math.max(1, r * 0.04);
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = baseAlpha;
 }
