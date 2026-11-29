@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lullock — a bedtime puzzle that dims you to sleep</title>
+<meta name="description" content="Lullock: one slow rotating puzzle. Turn the night dial, settle the moon phases, and let the room dim and quiet until a short breathing cue closes the night. No score, no timer, no fail state.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="night" width="1280" height="800" aria-label="Lullock night dial puzzle"></canvas>
+  <p id="fallback" hidden> Lullock needs JavaScript and a canvas to play. Serve this folder with any static server and open index.html in desktop Chrome.</p>
+</main>
+<noscript><p class="noscript">Lullock is a quiet little puzzle that needs JavaScript. Please enable it and reload.</p></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

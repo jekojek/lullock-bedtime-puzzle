@@ -1,0 +1,54 @@
+/* Lullock — page shell styling. The game itself is drawn on the canvas;
+   this file only keeps the page calm, centred and dark while it loads. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #0d1226;
+  overflow: hidden;
+}
+
+body {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #d9d4ea;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(120% 90% at 50% 30%, #1b2340 0%, #0d1226 70%);
+}
+
+#night {
+  display: block;
+  width: min(100vw, calc(100vh * 1.6));
+  height: min(100vh, calc(100vw / 1.6));
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#night.dragging { cursor: grabbing; }
+
+.noscript {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: #d9d4ea;
+  background: #0d1226;
+}
+
+#fallback { display: none; }
